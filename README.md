@@ -1,49 +1,54 @@
 # multitenant-saas-isolation-review
 
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![CI](https://github.com/Trysac/sk087-multitenant-saas-isolation-review/actions/workflows/ci.yml/badge.svg)](https://github.com/Trysac/sk087-multitenant-saas-isolation-review/actions/workflows/ci.yml)
-
-Review a Java multi-tenant SaaS for cross-tenant leaks in queries, caches, queues and file paths. Reads Java sources and SQL; reports rule IDs with file and line
-
-## Problem
-
-Describe in two or three sentences the concrete problem this utility solves, who hits it, and what
-they do today without it. Replace this paragraph when the first real feature lands.
+Review a Java multi-tenant SaaS for cross-tenant leaks in queries, caches, queues and file paths.
+The `tenant-review` CLI reads Java sources, SQL and `application.yml`, never executes them, uses no
+network and reads no environment, and reports rule IDs with file and line. The repository also ships
+an agent skill in `skill/multitenant-saas-isolation-review/` that works without building the CLI.
 
 ## Install
 
-Maven coordinates `io.github.trysac:multitenant-saas-isolation-review`. Until it is published to Maven Central, build
-it from a release tag with `mvn install`, then declare:
+Java 21 and Maven are required. No runtime dependencies.
 
-```xml
-<dependency>
-  <groupId>io.github.trysac</groupId>
-  <artifactId>multitenant-saas-isolation-review</artifactId>
-  <version>0.1.0</version>
-</dependency>
+```sh
+mvn -q compile
 ```
 
-Requires Java 21 or newer. No dependencies outside the standard library.
+Run the CLI as `java -cp target/classes io.github.trysac.multitenant_saas_isolation_review.Main`
+(shown below as `tenant-review`).
 
 ## Usage
 
-```java
-import io.github.trysac.multitenant_saas_isolation_review.Text;
-
-// normalize trims surrounding whitespace and lower-cases the text.
-String name = Text.normalize("  Hello World "); // "hello world"
-
-// Blank input is rejected explicitly instead of returning an empty string.
-Text.normalize("   "); // throws BlankInputException ("input is blank")
+```sh
+tenant-review scan <path> [--tenant-field tenant_id] [--format json|md]
 ```
 
-## Documentation
+Example run on a fixture project:
 
-- [Architecture](docs/ARCHITECTURE.md) and [decisions](docs/decisions/)
-- [Testing](docs/TESTING.md) and [security](docs/SECURITY.md)
-- [Project record](docs/PROJECT.md) and [stack](docs/STACK.md)
-- [Changelog](CHANGELOG.md) and [contributing guide](CONTRIBUTING.md)
+```sh
+java -cp target/classes io.github.trysac.multitenant_saas_isolation_review.Main \
+  scan src/test/resources/fixtures/r01-positive --format md
+```
 
-## License
+```text
+# Tenant isolation review
 
-[MIT](LICENSE) (c) 2026 Miguel Gomez
+Tenant field: `tenant_id`
+
+Findings: 1
+
+## Database
+
+- `UserRepository.java:7` **SK087-R01** query has no condition on the tenant field
+```
+
+Rules: SK087-R01 query without tenant condition, R02 unscoped `findAll`/`findById`, R03 cache key
+without tenant, R04 file path without tenant prefix, R05 queue message or key without tenant, R06
+tenant `ThreadLocal` never cleared or not propagated. See `docs/rules.md` and `docs/usage.md`.
+
+## Exit codes
+
+| Code | Meaning |
+|---|---|
+| 0 | No findings (also for a project without multi-tenancy) |
+| 1 | One or more findings |
+| 2 | Usage error or unreadable input |

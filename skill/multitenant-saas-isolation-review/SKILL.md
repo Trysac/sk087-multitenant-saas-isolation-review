@@ -1,6 +1,8 @@
 ---
 name: multitenant-saas-isolation-review
 description: "Review a Java multi-tenant SaaS for cross-tenant leaks in queries, caches, queues and file paths. Reads Java sources and SQL; reports rule IDs with file and line. Use when checking a multi-tenant Java SaaS for data leaks between tenants."
+metadata:
+  version: "1.0.0"
 ---
 
 # Multi-tenant isolation review (lite)
@@ -14,6 +16,14 @@ are POSIX sh and awk, read files only and use no network.
 - JPA repositories with `findAll`, `@Query` without `tenant_id`.
 - `@Cacheable` with a key that has no tenant.
 - File paths built without a tenant prefix.
+
+## When NOT to use
+
+- Non-Java services: the scan reads Java sources and SQL.
+- OAuth and token validation: use oauth-oidc-review.
+- Database row-level security policies in depth: check them in the database; the review reads application queries.
+- Cache design beyond tenant keys (TTL, stampedes): use redis-cache-design-review.
+- Runtime penetration testing between tenants: the review is static.
 
 ## Agent flow
 
